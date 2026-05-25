@@ -1,41 +1,43 @@
 package com.example.rpgminecraft;
 
-import net.fabricmc.api.ModInitializer;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.item.Item;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
+import net.neoforged.fml.javafmlmod.FMLJavaModLoadingContext;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredRegister;
 
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.SpawnGroup;
-import net.minecraft.item.Item;
-import net.minecraft.registry.Registries;
-import net.minecraft.registry.Registry;
-import net.minecraft.util.Identifier;
-
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
-public class RpgMinecraftMod implements ModInitializer {
-
+@Mod(RpgMinecraftMod.MOD_ID)
+public class RpgMinecraftMod {
     public static final String MOD_ID = "rpgminecraft";
-    public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 
-    public static final EntityType<RpgRocketEntity> RPG_ROCKET = Registry.register(
-            Registries.ENTITY_TYPE,
-            Identifier.of(MOD_ID, "rpg_rocket"),
-            EntityType.Builder.<RpgRocketEntity>create(RpgRocketEntity::new, SpawnGroup.MISC)
-                    .maxTrackingRange(4)
-                    .trackingTickInterval(10)
-                    .build()
+    public static final DeferredRegister<EntityType<?>> ENTITY_TYPES = DeferredRegister.create(Registries.ENTITY_TYPE, MOD_ID);
+    public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(MOD_ID);
+
+    public static final DeferredHolder<EntityType<?>, EntityType<RpgRocketEntity>> RPG_ROCKET = ENTITY_TYPES.register("rpg_rocket", () ->
+            EntityType.Builder.<RpgRocketEntity>of(RpgRocketEntity::new, MobCategory.MISC)
+                    .sized(0.25f, 0.25f)
+                    .clientTrackingRange(4)
+                    .updateInterval(10)
+                    .build("rpg_rocket")
     );
 
-    public static final Item RPG_LAUNCHER = registerLauncher("rpg_launcher", RpgRocketEntity.RocketMode.STANDARD);
-    public static final Item NUKE_LAUNCHER = registerLauncher("nuke_launcher", RpgRocketEntity.RocketMode.NUKE);
-    public static final Item HUNTER_LAUNCHER = registerLauncher("hunter_launcher", RpgRocketEntity.RocketMode.HUNTER);
+    public static final DeferredHolder<Item, Item> RPG_LAUNCHER = ITEMS.register("rpg_launcher", () -> new RpgLauncherItem(new Item.Properties().stacksTo(1), RpgRocketEntity.RocketMode.STANDARD));
+    public static final DeferredHolder<Item, Item> NUKE_LAUNCHER = ITEMS.register("nuke_launcher", () -> new RpgLauncherItem(new Item.Properties().stacksTo(1), RpgRocketEntity.RocketMode.NUKE));
+    public static final DeferredHolder<Item, Item> HUNTER_LAUNCHER = ITEMS.register("hunter_launcher", () -> new RpgLauncherItem(new Item.Properties().stacksTo(1), RpgRocketEntity.RocketMode.HUNTER));
 
-    private static Item registerLauncher(String id, RpgRocketEntity.RocketMode mode) {
-        return Registry.register(Registries.ITEM, Identifier.of(MOD_ID, id), new RpgLauncherItem(new Item.Settings().maxCount(1), mode));
+    public RpgMinecraftMod() {
+        IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();
+        ENTITY_TYPES.register(modBus);
+        ITEMS.register(modBus);
+        modBus.addListener(this::onClientSetup);
     }
 
-    @Override
-    public void onInitialize() {
-        LOGGER.info("RPG Minecraft loaded!");
+    private void onClientSetup(final FMLClientSetupEvent event) {
+        RpgMinecraftClientMod.init();
     }
 }

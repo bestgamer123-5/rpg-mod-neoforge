@@ -1,12 +1,17 @@
 package com.example.rpgminecraft;
 
-import net.fabricmc.api.ClientModInitializer;
-import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
-import net.minecraft.client.render.entity.FlyingItemEntityRenderer;
+import net.minecraft.client.renderer.entity.ThrownItemRenderer;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.common.NeoForge;
 
-public class RpgMinecraftClientMod implements ClientModInitializer {
-    @Override
-    public void onInitializeClient() {
-        EntityRendererRegistry.register(RpgMinecraftMod.RPG_ROCKET, FlyingItemEntityRenderer::new);
+public final class RpgMinecraftClientMod {
+    private RpgMinecraftClientMod() {}
+
+    public static void init() {
+        NeoForge.EVENT_BUS.addListener(RpgMinecraftClientMod::registerEntityRenderers);
+    }
+
+    private static void registerEntityRenderers(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerEntityRenderer(RpgMinecraftMod.RPG_ROCKET.get(), ThrownItemRenderer::new);
     }
 }
